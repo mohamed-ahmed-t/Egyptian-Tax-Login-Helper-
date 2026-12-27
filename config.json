@@ -1,0 +1,6 @@
+{
+  "url": "https://eservice.incometax.gov.eg/etax/account/login",
+  "user_field": "#lUserName",
+  "pass_field": "#Pass",
+  "captcha_field": "#CaptchaInputText"
+}
