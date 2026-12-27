@@ -1,4 +1,8 @@
-# AutoLogin: User Guide
+# Egyptian-Tax-Login-Helper
+
+A small local desktop utility for an authorized user. It loads named client rows from Excel, displays a searchable list with sequential row numbers, and opens the eTax login page for the selected client.
+
+## AutoLogin: User Guide
 
 AutoLogin shows your client names. Click a name and it opens the Egyptian tax portal in Microsoft Edge with that client's username and password filled in. You type the CAPTCHA and log in.
 
