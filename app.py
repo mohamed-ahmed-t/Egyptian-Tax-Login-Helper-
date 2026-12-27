@@ -227,26 +227,68 @@ def show_names(*_):
 
     shown.extend(c for c in clients if query in c["name"].lower())
 
-    names.delete(0, tk.END)
+    for widget in names_inner.winfo_children():
+        widget.destroy()
 
-    for index, client in enumerate(shown, start=1):
-        names.insert(tk.END, f"{client['name']}   │   {index:2d}")
+    global selected_index
+    selected_index = None
+
+    for index, client in enumerate(shown):
+        row = tk.Frame(names_inner, bg=WHITE)
+        row.pack(fill="x", pady=7, padx=8)
+
+        label = tk.Label(
+            row,
+            text=client["name"],
+            bg=WHITE,
+            fg=TEXT,
+            font=("Tahoma", 12),
+            anchor="e",
+            justify="right",
+            padx=12,
+            pady=10,
+            cursor="hand2"
+        )
+        label.pack(fill="x")
+
+        def select_row(_event=None, row_index=index):
+            select_name(row_index)
+
+        row.bind("<Button-1>", select_row)
+        label.bind("<Button-1>", select_row)
+        label.bind("<Double-Button-1>", lambda _event: on_open())
+
+    names_canvas.configure(scrollregion=names_canvas.bbox("all"))
+    names_canvas.yview_moveto(0)
 
     count_var.set(f"عرض {len(shown)} من {len(clients)} عميل")
 
 
 def get_selected_client():
-    selection = names.curselection()
-
-    if not selection:
+    if selected_index is None:
         return None
 
-    index = selection[0]
-
-    if index < len(shown):
-        return shown[index]
+    if selected_index < len(shown):
+        return shown[selected_index]
 
     return None
+
+
+def select_name(index):
+    global selected_index
+    selected_index = index
+
+    for row_index, row in enumerate(names_inner.winfo_children()):
+        bg = ACCENT if row_index == index else WHITE
+        fg = WHITE if row_index == index else TEXT
+        row.configure(bg=bg)
+
+        label = row.winfo_children()[0]
+        label.configure(bg=bg, fg=fg)
+
+    client = get_selected_client()
+    if client:
+        status_var.set(f"العميل المختار: {client['name']}")
 
 
 def on_open():
@@ -282,8 +324,10 @@ def clear_search():
 root = tk.Tk()
 
 root.title(APP)
-root.geometry("600x720")
-root.minsize(500, 570)
+window_width = min(600, root.winfo_screenwidth() - 40)
+window_height = min(720, root.winfo_screenheight() - 80)
+root.geometry(f"{window_width}x{window_height}")
+root.minsize(min(500, window_width), min(570, window_height))
 root.configure(bg=BG)
 
 root.option_add("*Font", ("Tahoma", 12))
@@ -506,6 +550,17 @@ tk.Label(
     font=("Tahoma", 9)
 ).pack(side="left")
 
+# Open Button
+
+ttk.Button(
+    content,
+    text="فتح حساب العميل",
+    style="Primary.TButton",
+    command=on_open,
+    padding=(12, 10),
+    cursor="hand2",
+).pack(side="bottom", fill="x", pady=(15, 5))
+
 
 # Client List
 
@@ -519,39 +574,39 @@ list_container = tk.Frame(
 list_container.pack(fill="both", expand=True)
 
 scrollbar = ttk.Scrollbar(list_container, orient="vertical")
-
 scrollbar.pack(side="right", fill="y")
 
-names = tk.Listbox(
+names_canvas = tk.Canvas(
     list_container,
-    font=("Tahoma", 11),
     bg=WHITE,
-    fg=TEXT,
-    selectbackground=ACCENT,
-    selectforeground=WHITE,
-    activestyle="none",
-    justify="right",
     relief="flat",
     borderwidth=0,
     highlightthickness=0,
     yscrollcommand=scrollbar.set
 )
 
-names.pack(side="left", fill="both", expand=True, padx=8, pady=8)
+names_inner = tk.Frame(names_canvas, bg=WHITE)
+names_canvas_window = names_canvas.create_window(
+    (0, 0),
+    window=names_inner,
+    anchor="nw"
+)
 
-scrollbar.config(command=names.yview)
+names_canvas.pack(side="left", fill="both", expand=True, padx=8, pady=8)
 
+names_inner.bind(
+    "<Configure>",
+    lambda _event: names_canvas.configure(scrollregion=names_canvas.bbox("all"))
+)
 
-# Open Button
+names_canvas.bind(
+    "<Configure>",
+    lambda event: names_canvas.itemconfigure(names_canvas_window, width=event.width)
+)
 
-ttk.Button(
-    content,
-    text="فتح حساب العميل",
-    style="Primary.TButton",
-    command=on_open,
-    padding=(12, 10),
-    cursor="hand2",
-).pack(fill="x", pady=(15, 5))
+scrollbar.config(command=names_canvas.yview)
+
+selected_index = None
 
 # --------------------------------------------------
 # Footer
@@ -570,7 +625,7 @@ tk.Label(
     textvariable=status_var,
     bg="#E8EDF4",
     fg=MUTED,
-    font=("Segoe UI", 9),
+    font=("Segoe UI", 12),
     anchor="e"
 ).pack(side="right", fill="y", padx=15)
 
@@ -591,9 +646,8 @@ tk.Label(
 
 search_var.trace_add("write", show_names)
 
-names.bind("<Double-Button-1>", lambda _: on_open())
-names.bind("<Return>", on_enter)
-names.bind("<<ListboxSelect>>", on_select)
+names_canvas.bind("<Double-Button-1>", lambda _: on_open())
+root.bind("<Return>", on_enter)
 
 search_entry.focus_set()
 
