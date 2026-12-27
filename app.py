@@ -1,4 +1,3 @@
-
 import json
 import sys
 import threading
@@ -69,34 +68,24 @@ def text(value):
 
 
 def load_clients(file_path):
-    book = load_workbook(
-        file_path,
-        read_only=True,
-        data_only=True
-    )
+    book = load_workbook(file_path, read_only=True, data_only=True)
 
     try:
         rows = book.active.iter_rows(values_only=True)
 
-        header = [
-            text(h).strip().lower()
-            for h in next(rows, [])
-        ]
+        header = [text(h).strip().lower() for h in next(rows, [])]
 
         missing = {"name", "username", "pass"} - set(header)
 
         if missing:
             raise ValueError(
-                "Missing columns: " + ", ".join(sorted(missing))
+                "أعمدة ناقصة: " + ", ".join(sorted(missing))
             )
 
         result = []
 
         for row in rows:
-            item = {
-                key: text(value)
-                for key, value in zip(header, row)
-            }
+            item = {key: text(value) for key, value in zip(header, row)}
 
             if item.get("name", "").strip():
                 result.append(item)
@@ -111,10 +100,10 @@ def import_excel():
     global selected_file
 
     file_path = filedialog.askopenfilename(
-        title="Select Clients Excel File",
+        title="اختر ملف العملاء",
         filetypes=[
-            ("Excel Files", "*.xlsx *.xlsm"),
-            ("All Files", "*.*")
+            ("ملفات Excel", "*.xlsx *.xlsm"),
+            ("كل الملفات", "*.*")
         ]
     )
 
@@ -125,10 +114,7 @@ def import_excel():
         new_clients = load_clients(file_path)
 
         if not new_clients:
-            messagebox.showwarning(
-                APP,
-                "No clients found in the selected Excel file."
-            )
+            messagebox.showwarning(APP, "لا يوجد عملاء في الملف المختار.")
             return
 
         selected_file = Path(file_path)
@@ -136,25 +122,19 @@ def import_excel():
         clients.clear()
         clients.extend(new_clients)
 
-        file_var.set(f"File: {selected_file.name}")
+        file_var.set(f"الملف: {selected_file.name}")
 
         show_names()
 
-        status_var.set("Excel imported successfully")
+        status_var.set("تم استيراد الملف بنجاح")
 
     except Exception as e:
-        messagebox.showerror(
-            APP,
-            f"Could not import Excel file:\n\n{e}"
-        )
+        messagebox.showerror(APP, f"تعذر استيراد الملف:\n\n{e}")
 
 
 def reload_excel():
     if selected_file is None:
-        messagebox.showinfo(
-            APP,
-            "Please import an Excel file first."
-        )
+        messagebox.showinfo(APP, "من فضلك استورد ملف Excel أولاً.")
         return
 
     try:
@@ -165,13 +145,10 @@ def reload_excel():
 
         show_names()
 
-        status_var.set("Excel refreshed successfully")
+        status_var.set("تم تحديث البيانات بنجاح")
 
     except Exception as e:
-        messagebox.showerror(
-            APP,
-            f"Could not reload Excel file:\n\n{e}"
-        )
+        messagebox.showerror(APP, f"تعذر تحديث البيانات:\n\n{e}")
 
 
 # --------------------------------------------------
@@ -182,19 +159,14 @@ def browse(user, password, url):
     cfg = load_config()
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(
-            channel="msedge",
-            headless=False
-        )
+        browser = p.chromium.launch(channel="msedge", headless=False)
 
         page = browser.new_page(no_viewport=True)
 
         page.goto(url or cfg["url"])
 
         def field(key):
-            return page.locator(
-                cfg[key] + " >> visible=true"
-            ).first
+            return page.locator(cfg[key] + " >> visible=true").first
 
         field("user_field").fill(user)
         field("pass_field").fill(password)
@@ -212,12 +184,12 @@ def open_client(client):
 
     with active_lock:
         if name in active_clients:
-            status_var.set(f"{name} is already opening.")
+            status_var.set(f"{name}: مفتوح بالفعل")
             return
 
         active_clients.add(name)
 
-    status_var.set(f"Opening: {name}")
+    status_var.set(f"جارٍ فتح: {name}")
 
     def work():
         try:
@@ -232,24 +204,16 @@ def open_client(client):
 
             root.after(
                 0,
-                lambda msg=message: messagebox.showerror(
-                    APP, msg
-                )
+                lambda msg=message: messagebox.showerror(APP, msg)
             )
 
         finally:
             with active_lock:
                 active_clients.discard(name)
 
-            root.after(
-                0,
-                lambda: status_var.set("Ready")
-            )
+            root.after(0, lambda: status_var.set("جاهز"))
 
-    threading.Thread(
-        target=work,
-        daemon=True
-    ).start()
+    threading.Thread(target=work, daemon=True).start()
 
 
 # --------------------------------------------------
@@ -261,22 +225,14 @@ def show_names(*_):
 
     shown.clear()
 
-    shown.extend(
-        c for c in clients
-        if query in c["name"].lower()
-    )
+    shown.extend(c for c in clients if query in c["name"].lower())
 
     names.delete(0, tk.END)
 
     for index, client in enumerate(shown, start=1):
-        names.insert(
-            tk.END,
-            f"{index:02d}   {client['name']}"
-        )
+        names.insert(tk.END, f"{client['name']}   │   {index:2d}")
 
-    count_var.set(
-        f"Showing {len(shown)} of {len(clients)} clients"
-    )
+    count_var.set(f"عرض {len(shown)} من {len(clients)} عميل")
 
 
 def get_selected_client():
@@ -299,10 +255,7 @@ def on_open():
     if client:
         open_client(client)
     else:
-        messagebox.showinfo(
-            APP,
-            "Please select a client first."
-        )
+        messagebox.showinfo(APP, "من فضلك اختر عميلاً أولاً.")
 
 
 def on_enter(_):
@@ -314,7 +267,7 @@ def on_select(_):
     client = get_selected_client()
 
     if client:
-        status_var.set(f"Selected: {client['name']}")
+        status_var.set(f"العميل المختار: {client['name']}")
 
 
 def clear_search():
@@ -333,7 +286,7 @@ root.geometry("600x720")
 root.minsize(500, 570)
 root.configure(bg=BG)
 
-root.option_add("*Font", ("Segoe UI", 10))
+root.option_add("*Font", ("Tahoma", 12))
 
 style = ttk.Style()
 style.theme_use("clam")
@@ -342,34 +295,24 @@ style.configure(
     "Primary.TButton",
     background=ACCENT,
     foreground=WHITE,
-    font=("Segoe UI", 10, "bold"),
+    font=("Tahoma", 10, "bold"),
     padding=(16, 10),
     borderwidth=0
 )
 
-style.map(
-    "Primary.TButton",
-    background=[("active", "#1D62AD")]
-)
+style.map("Primary.TButton", background=[("active", "#1D62AD")])
 
 style.configure(
     "Secondary.TButton",
     background="#E7EDF5",
     foreground=PRIMARY,
-    font=("Segoe UI", 10, "bold"),
+    font=("Tahoma", 10, "bold"),
     padding=(14, 10),
     borderwidth=0
 )
 
-style.map(
-    "Secondary.TButton",
-    background=[("active", "#D7E2EF")]
-)
+style.map("Secondary.TButton", background=[("active", "#D7E2EF")])
 
-
-# --------------------------------------------------
-# Header
-# --------------------------------------------------
 
 # --------------------------------------------------
 # Header
@@ -387,10 +330,7 @@ header_content = tk.Frame(header, bg=PRIMARY)
 header_content.pack(fill="both", expand=True, padx=25)
 
 # Logo
-logo_label = tk.Label(
-    header_content,
-    bg=PRIMARY
-)
+logo_label = tk.Label(header_content, bg=PRIMARY)
 logo_label.pack(side="left", padx=(5, 20), pady=10)
 
 
@@ -426,7 +366,7 @@ tk.Label(
     text="بوابة الضرائب المصرية",
     bg=PRIMARY,
     fg=WHITE,
-    font=("Segoe UI", 19, "bold")
+    font=("Tahoma", 19, "bold")
 ).pack(anchor="center", pady=(30, 3))
 
 tk.Label(
@@ -434,7 +374,7 @@ tk.Label(
     text="إدارة بيانات العملاء وتسجيل الدخول بسهولة",
     bg=PRIMARY,
     fg="#B9CCE4",
-    font=("Segoe UI", 12)
+    font=("Tahoma", 12)
 ).pack()
 
 # Load logo
@@ -453,11 +393,11 @@ content.pack(fill="both", expand=True, padx=25, pady=20)
 
 tk.Label(
     content,
-    text="Excel File Management",
+    text="ملف بيانات العملاء",
     bg=BG,
     fg=TEXT,
-    font=("Segoe UI", 12, "bold")
-).pack(anchor="w", pady=(0, 8))
+    font=("Tahoma", 12, "bold")
+).pack(anchor="e", pady=(0, 8))
 
 file_frame = tk.Frame(
     content,
@@ -468,15 +408,15 @@ file_frame = tk.Frame(
 
 file_frame.pack(fill="x", pady=(0, 8))
 
-file_var = tk.StringVar(value="No Excel file imported")
+file_var = tk.StringVar(value="لم يتم استيراد أي ملف")
 
 tk.Label(
     file_frame,
     textvariable=file_var,
     bg=WHITE,
     fg=MUTED,
-    font=("Segoe UI", 9),
-    anchor="w"
+    font=("Tahoma", 9),
+    anchor="e"
 ).pack(fill="x", padx=12, pady=10)
 
 excel_actions = tk.Frame(content, bg=BG)
@@ -484,28 +424,28 @@ excel_actions.pack(fill="x", pady=(0, 18))
 
 ttk.Button(
     excel_actions,
-    text="📂  Import Excel",
+    text="📂  استيراد ملف Excel",
     style="Primary.TButton",
     command=import_excel
-).pack(side="left", expand=True, fill="x", padx=(0, 5))
+).pack(side="right", expand=True, fill="x", padx=(5, 0))
 
 ttk.Button(
     excel_actions,
-    text="↻  Reload Excel",
+    text="↻  تحديث البيانات",
     style="Secondary.TButton",
     command=reload_excel
-).pack(side="left", expand=True, fill="x", padx=(5, 0))
+).pack(side="right", expand=True, fill="x", padx=(0, 5))
 
 
 # Search Section
 
 tk.Label(
     content,
-    text="Search Clients",
+    text="البحث عن عميل",
     bg=BG,
     fg=TEXT,
-    font=("Segoe UI", 12, "bold")
-).pack(anchor="w", pady=(0, 8))
+    font=("Tahoma", 10, "bold")
+).pack(anchor="e", pady=(0, 8))
 
 search_frame = tk.Frame(
     content,
@@ -521,20 +461,15 @@ search_var = tk.StringVar()
 search_entry = tk.Entry(
     search_frame,
     textvariable=search_var,
-    font=("Segoe UI", 12),
+    font=("Tahoma", 12),
     bg=WHITE,
     fg=TEXT,
     relief="flat",
+    justify="right",
     insertbackground=ACCENT
 )
 
-search_entry.pack(
-    side="left",
-    fill="x",
-    expand=True,
-    padx=12,
-    pady=12
-)
+search_entry.pack(side="right", fill="x", expand=True, padx=12, pady=12)
 
 tk.Button(
     search_frame,
@@ -543,9 +478,9 @@ tk.Button(
     bg=WHITE,
     fg=MUTED,
     relief="flat",
-    font=("Segoe UI", 12),
+    font=("Tahoma", 12),
     cursor="hand2"
-).pack(side="right", padx=8)
+).pack(side="left", padx=8)
 
 
 # Client Directory
@@ -555,21 +490,21 @@ list_header.pack(fill="x", pady=(0, 8))
 
 tk.Label(
     list_header,
-    text="Client Directory",
+    text="قائمة العملاء",
     bg=BG,
     fg=TEXT,
-    font=("Segoe UI", 12, "bold")
-).pack(side="left")
+    font=("Tahoma", 10, "bold")
+).pack(side="right")
 
-count_var = tk.StringVar(value="Showing 0 of 0 clients")
+count_var = tk.StringVar(value="عرض 0 من 0 عميل")
 
 tk.Label(
     list_header,
     textvariable=count_var,
     bg=BG,
     fg=MUTED,
-    font=("Segoe UI", 9)
-).pack(side="right")
+    font=("Tahoma", 9)
+).pack(side="left")
 
 
 # Client List
@@ -583,34 +518,26 @@ list_container = tk.Frame(
 
 list_container.pack(fill="both", expand=True)
 
-scrollbar = ttk.Scrollbar(
-    list_container,
-    orient="vertical"
-)
+scrollbar = ttk.Scrollbar(list_container, orient="vertical")
 
 scrollbar.pack(side="right", fill="y")
 
 names = tk.Listbox(
     list_container,
-    font=("Segoe UI", 11),
+    font=("Tahoma", 11),
     bg=WHITE,
     fg=TEXT,
     selectbackground=ACCENT,
     selectforeground=WHITE,
     activestyle="none",
+    justify="right",
     relief="flat",
     borderwidth=0,
     highlightthickness=0,
     yscrollcommand=scrollbar.set
 )
 
-names.pack(
-    side="left",
-    fill="both",
-    expand=True,
-    padx=8,
-    pady=8
-)
+names.pack(side="left", fill="both", expand=True, padx=8, pady=8)
 
 scrollbar.config(command=names.yview)
 
@@ -619,7 +546,7 @@ scrollbar.config(command=names.yview)
 
 ttk.Button(
     content,
-    text="Open Selected Client",
+    text="فتح حساب العميل",
     style="Primary.TButton",
     command=on_open,
     padding=(12, 10),
@@ -630,16 +557,12 @@ ttk.Button(
 # Footer
 # --------------------------------------------------
 
-footer = tk.Frame(
-    root,
-    bg="#E8EDF4",
-    height=40
-)
+footer = tk.Frame(root, bg="#E8EDF4", height=40)
 
 footer.pack(fill="x", side="bottom")
 footer.pack_propagate(False)
 
-status_var = tk.StringVar(value="Ready")
+status_var = tk.StringVar(value="جاهز")
 
 # Application Status
 tk.Label(
@@ -648,8 +571,8 @@ tk.Label(
     bg="#E8EDF4",
     fg=MUTED,
     font=("Segoe UI", 9),
-    anchor="w"
-).pack(side="left", fill="y", padx=15)
+    anchor="e"
+).pack(side="right", fill="y", padx=15)
 
 # Copyright
 tk.Label(
@@ -658,8 +581,8 @@ tk.Label(
     bg="#E8EDF4",
     fg=MUTED,
     font=("Segoe UI", 9),
-    anchor="e"
-).pack(side="right", fill="y", padx=15)
+    anchor="w"
+).pack(side="left", fill="y", padx=15)
 
 
 # --------------------------------------------------
