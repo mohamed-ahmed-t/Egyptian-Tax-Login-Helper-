@@ -1,21 +1,22 @@
+#define AppName "Egyptian Tax Login Helper"
+#define AppExe "Egyptian-Tax-Login-Helper.exe"
+
 [Setup]
-AppName=AutoLogin
+AppName={#AppName}
 AppVersion=1.0
-DefaultDirName={localappdata}\AutoLogin
+DefaultDirName={localappdata}\EgyptianTaxLoginHelper
 PrivilegesRequired=lowest
 OutputDir=setup
-OutputBaseFilename=AutoLogin-Setup
+OutputBaseFilename=Egyptian-Tax-Login-Helper-Setup
 DisableProgramGroupPage=yes
 
 [Files]
-Source: "dist\AutoLogin.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\Egyptian-Tax-Login-Helper\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "logo.png"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "config.json"; DestDir: "{app}"; Flags: ignoreversion
-Source: "clients.xlsx"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
-Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autodesktop}\AutoLogin"; Filename: "{app}\AutoLogin.exe"
-Name: "{autodesktop}\AutoLogin clients"; Filename: "{app}\clients.xlsx"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"
 
 [Run]
-Filename: "{app}\AutoLogin.exe"; Description: "Open AutoLogin"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "Open {#AppName}"; Flags: nowait postinstall skipifsilent

@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Build and packaging output
+build/
+dist/
+setup/*.exe
+*.spec
+
+# Local and generated data
+clients.xlsx
+files.zip
+*.log
+
+# License and credential configuration
+license_config.py
+.env
+.env.*
+
+# IDE and editor files
+.vscode/
+.idea/
+*.sln
+*.suo
+
+# Windows
+Thumbs.db
+Desktop.ini
